@@ -37,6 +37,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -133,7 +134,7 @@ class QrDataErasureControllerTest {
         String key = PublicSharing.firestoreKey(firestoreId);
         PublicSharing s = PublicSharing.forFirestorePet(firestoreId, ownerUid, publicIdDe(firestoreId));
         s.publish(EnumSet.of(PublicField.PET_NAME, PublicField.CONTACT_PHONE), null, "+5519999990000",
-                "2026-11-02", ownerUid, Instant.now());
+                List.of(), "2026-11-02", ownerUid, Instant.now());
         sharings.save(s);
         consentEvents.save(ConsentEvent.of(key, ConsentEvent.Type.ACCEPTED, Set.of(PublicField.PET_NAME),
                 "2026-11-02", ownerUid, Instant.now()));
