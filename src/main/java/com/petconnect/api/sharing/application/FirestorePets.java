@@ -29,9 +29,19 @@ public interface FirestorePets {
      */
     List<GalleryPhoto> galleryPhotos(String firestoreId, List<String> photoIds);
 
-    /** Dados de {@code Pets/{id}} que a API usa. Nada clínico. */
+    /**
+     * Dados de {@code Pets/{id}} que a API usa. Nada clínico. {@code lost}: o
+     * tutor marcou o pet como perdido no app ({@code situacao == "DESAPARECIDO"},
+     * Modo Perdido, issue #45 do app).
+     */
     record FirestorePet(String ownerUid, String name, String species, String breed, String color,
-                        String photoUrl, boolean deceased) {
+                        String photoUrl, boolean deceased, boolean lost) {
+
+        /** Pet que não está perdido. */
+        public FirestorePet(String ownerUid, String name, String species, String breed, String color,
+                            String photoUrl, boolean deceased) {
+            this(ownerUid, name, species, breed, color, photoUrl, deceased, false);
+        }
     }
 
     /** Uma foto da galeria: o id do documento, o tutor que publicou e a URL do arquivo. */

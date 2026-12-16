@@ -57,6 +57,7 @@ class FirestorePetsAdmin implements FirestorePets {
         }
         String photo = PhotoResolver.resolve(
                 text(doc, "foto"), text(doc, "imagemUrl"), text(doc, "imageUrl"), text(doc, "imagemUrlPet")).url();
+        String situacao = text(doc, "situacao");
         return Optional.of(new FirestorePet(
                 owner,
                 text(doc, "nome"),
@@ -64,7 +65,8 @@ class FirestorePetsAdmin implements FirestorePets {
                 text(doc, "raca"),
                 text(doc, "cor"),
                 photo,
-                "FALECIDO".equals(text(doc, "situacao"))));
+                "FALECIDO".equals(situacao),
+                "DESAPARECIDO".equals(situacao)));
     }
 
     @Override

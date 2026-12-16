@@ -240,12 +240,15 @@ public class PublicSharingService {
      * O que a página do QR pode mostrar. Campos {@code null} não saem no JSON.
      * {@code photos} é o carrossel (perfil e as duas da galeria), só quando as
      * três estão disponíveis; senão a página mostra só {@code photoUrl}.
+     * {@code lost} é {@code true} só com a página publicada e o pet marcado
+     * como perdido no app; senão fica {@code null} e não sai no JSON.
      */
     public record PublicPetView(boolean shared, String name, String species, String breed, String color,
-                                String photoUrl, List<String> photos, String tutorName, String contactPhone) {
+                                String photoUrl, List<String> photos, String tutorName, String contactPhone,
+                                Boolean lost) {
 
         public static final PublicPetView NEUTRAL =
-                new PublicPetView(false, null, null, null, null, null, null, null, null);
+                new PublicPetView(false, null, null, null, null, null, null, null, null, null);
     }
 
     /** Pet que um {@code publicId} resolve, para a página e para o relato de avistamento. */
@@ -264,9 +267,10 @@ public class PublicSharingService {
 
         if (r.firestoreId() == null) {
             Pet p = r.apiPet();
+            // Pets só da API não têm Modo Perdido (o app o desliga nesse modo).
             return shared
                     ? view(s, p.getName(), p.getSpecies() == null ? null : p.getSpecies().name(),
-                            p.getBreed(), p.getColor(), p.getPhotoUrl(), null)
+                            p.getBreed(), p.getColor(), p.getPhotoUrl(), null, false)
                     : PublicPetView.NEUTRAL;
         }
 
@@ -292,7 +296,7 @@ public class PublicSharingService {
             return PublicPetView.NEUTRAL;
         }
         return view(s, live.name(), live.species(), live.breed(), live.color(), live.photoUrl(),
-                carousel(s, r.firestoreId(), live));
+                carousel(s, r.firestoreId(), live), live.lost());
     }
 
     /**
@@ -387,8 +391,12 @@ public class PublicSharingService {
         return new Resolution(null, s.getFirestoreId(), s);
     }
 
+    /**
+     * Só chamado com a página publicada e o consentimento em dia: o aviso de
+     * pet perdido nunca sai na resposta neutra.
+     */
     private static PublicPetView view(PublicSharing s, String name, String species, String breed, String color,
-                                      String photoUrl, List<String> photos) {
+                                      String photoUrl, List<String> photos, boolean lost) {
         return new PublicPetView(true,
                 s.shows(PublicField.PET_NAME) ? name : null,
                 s.shows(PublicField.SPECIES) ? species : null,
@@ -397,7 +405,8 @@ public class PublicSharingService {
                 s.shows(PublicField.PROFILE_PHOTO) ? photoUrl : null,
                 photos,
                 s.shows(PublicField.TUTOR_NAME) ? s.getTutorDisplayName() : null,
-                s.shows(PublicField.CONTACT_PHONE) ? s.getContactPhoneE164() : null);
+                s.shows(PublicField.CONTACT_PHONE) ? s.getContactPhoneE164() : null,
+                lost ? Boolean.TRUE : null);
     }
 
     /** Mesmo valor da migração ({@code LegacyMigrationService}) e do app ({@code legacy_public_id.dart}). */

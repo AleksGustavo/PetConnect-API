@@ -350,7 +350,73 @@ class PublicSharingControllerTest {
                 .andExpect(jsonPath("$.tutorId").doesNotExist())
                 .andExpect(jsonPath("$.email").doesNotExist())
                 .andExpect(jsonPath("$.status").doesNotExist())
+                .andExpect(jsonPath("$.lost").doesNotExist())
                 .andExpect(jsonPath("$.firestoreId").doesNotExist());
+    }
+
+    // ------------------------------------------------- Modo Perdido (issue #45 do app)
+
+    private void rexPerdido() {
+        when(firestore.find(REX)).thenReturn(Optional.of(
+                new FirestorePet("uid-a", "Rex", "Cachorro", "SRD", "Caramelo", FOTO, false, true)));
+    }
+
+    @Test
+    void petPerdidoComAPaginaPublicadaVemComLost() throws Exception {
+        rexPerdido();
+        salvar("tok-a", REX, publicar("\"PET_NAME\"", "")).andExpect(status().isOk());
+
+        paginaPublica(publicIdDe(REX))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(content().json("{\"shared\":true,\"name\":\"Rex\",\"lost\":true}", true));
+    }
+
+    @Test
+    void petPerdidoSemPublicacaoContinuaNeutro() throws Exception {
+        rexPerdido();
+
+        paginaPublica(publicIdDe(REX))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"shared\":false}", true));
+
+        // Publicou e revogou: volta ao neutro, sem a situação.
+        salvar("tok-a", REX, publicar("\"PET_NAME\"", "")).andExpect(status().isOk());
+        salvar("tok-a", REX, "{\"enabled\":false}").andExpect(status().isOk());
+        paginaPublica(publicIdDe(REX))
+                .andExpect(content().json("{\"shared\":false}", true));
+    }
+
+    @Test
+    void petPerdidoPublicadoSemNenhumCampoDoPetSoTrazOAviso() throws Exception {
+        rexPerdido();
+        salvar("tok-a", REX, publicar("\"TUTOR_NAME\"", ",\"tutorDisplayName\":\"Ana\""))
+                .andExpect(status().isOk());
+
+        paginaPublica(publicIdDe(REX))
+                .andExpect(content().json("{\"shared\":true,\"tutorName\":\"Ana\",\"lost\":true}", true));
+    }
+
+    @Test
+    void encontradoOAvisoSomeNoAcessoSeguinte() throws Exception {
+        rexPerdido();
+        salvar("tok-a", REX, publicar("\"PET_NAME\"", "")).andExpect(status().isOk());
+        paginaPublica(publicIdDe(REX)).andExpect(jsonPath("$.lost").value(true));
+
+        when(firestore.find(REX)).thenReturn(Optional.of(
+                new FirestorePet("uid-a", "Rex", "Cachorro", "SRD", "Caramelo", FOTO, false, false)));
+        paginaPublica(publicIdDe(REX))
+                .andExpect(content().json("{\"shared\":true,\"name\":\"Rex\"}", true));
+    }
+
+    @Test
+    void petPerdidoDeOutroDonoNoFirestoreContinuaNeutro() throws Exception {
+        salvar("tok-a", REX, publicar("\"PET_NAME\"", "")).andExpect(status().isOk());
+        when(firestore.find(REX)).thenReturn(Optional.of(
+                new FirestorePet("uid-b", "Rex", "Cachorro", null, null, null, false, true)));
+
+        paginaPublica(publicIdDe(REX))
+                .andExpect(content().json("{\"shared\":false}", true));
     }
 
     // ------------------------------------------------- fase 2: fotos da galeria (issue #103 do app)
