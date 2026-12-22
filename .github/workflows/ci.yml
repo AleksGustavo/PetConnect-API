@@ -12,7 +12,9 @@ concurrency:
 jobs:
   backend:
     name: Backend (build + testes)
-    runs-on: ubuntu-latest
+    # Fixado: o flapdoodle (Mongo embarcado 7.0.14) não resolve o pacote na imagem
+    # ubuntu-latest atual (falha desde 2026-12-15). Ver PR #24.
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
